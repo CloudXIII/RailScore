@@ -123,7 +123,7 @@
   color: var(--ink);
 }
 
-/* Shown under History from 30 days: a quiet line, not an alert. Empty, it keeps no height. */
+/* Shown under History when the chosen period still needs HSP: a quiet line, not an alert. Empty, it keeps no height. */
 .periodHint {
   display: flex;
   align-items: first baseline;

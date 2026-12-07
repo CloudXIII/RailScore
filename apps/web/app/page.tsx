@@ -10,7 +10,9 @@ import { listHref } from "@/features/search-href";
 import { SearchForm } from "@/features/search-form";
 import { ServiceList } from "@/features/service-list";
 import { TrainDetail } from "@/features/train-detail";
+import { darwinFirstDay, hspConnection } from "@/server/env";
 import { errorText } from "@/server/error-text";
+import { slowerPeriod } from "@/server/periods";
 import { parseQuery, timeHhmm } from "@/server/query";
 import { type ParsedQuery } from "@/shared/search-query";
 import { ownDays, type DayPattern, type ServiceDay } from "@/shared/day-type";
@@ -45,6 +47,11 @@ export default async function Home({
   const stations = STATIONS;
   const query = parseQuery(await searchParams, stations);
   const ready = Boolean(query.from && query.to && query.errors.length === 0);
+  const slowerFrom = slowerPeriod(
+    new Date(),
+    darwinFirstDay(),
+    !sample && Boolean(hspConnection()),
+  );
   return (
     <>
       <SiteHeader />
@@ -67,6 +74,7 @@ export default async function Home({
           query={query}
           collapsed={ready}
           stations={stations}
+          {...(slowerFrom !== undefined ? { slowerFrom } : {})}
         />
         {ready ? (
           <Suspense
