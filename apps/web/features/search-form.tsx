@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { departureWindowHint, timeSearchLabel } from "@/features/format";
 import { keepFieldInView } from "@/features/keep-field-in-view";
-import { SLOWER_PERIOD, type ParsedQuery } from "@/shared/search-query";
+import { type ParsedQuery } from "@/shared/search-query";
 import type { Station } from "@/shared/stations";
 import { StationField } from "@/features/station-field";
 import styles from "./search-form.module.css";
@@ -16,7 +16,6 @@ const DAY_OPTIONS = [
 ] as const;
 
 const PERIOD_OPTIONS = [
-  { value: 14, label: "14 days" },
   { value: 30, label: "30 days" },
   { value: 60, label: "60 days" },
   { value: 90, label: "90 days" },
@@ -26,10 +25,12 @@ export function SearchForm({
   query,
   collapsed,
   stations,
+  slowerFrom,
 }: {
   query: ParsedQuery;
   collapsed: boolean;
   stations: readonly Station[];
+  slowerFrom?: number;
 }) {
   const [editing, setEditing] = useState(!collapsed);
   /** True only after Change, so the home screen does not open the keyboard. */
@@ -150,7 +151,10 @@ export function SearchForm({
           ))}
         </div>
       </fieldset>
-      <fieldset className="days" aria-describedby="period-hint">
+      <fieldset
+        className="days"
+        aria-describedby={slowerFrom !== undefined ? "period-hint" : undefined}
+      >
         <legend>History</legend>
         <div className={styles.pills}>
           {PERIOD_OPTIONS.map((option) => (
@@ -166,20 +170,22 @@ export function SearchForm({
             </label>
           ))}
         </div>
-        <p
-          className={`meta ${styles.periodHint}`}
-          id="period-hint"
-          aria-live="polite"
-        >
-          {period >= SLOWER_PERIOD ? (
-            <>
-              <span className={styles.infoMark} aria-hidden="true">
-                i
-              </span>
-              Longer periods can take a few seconds more to calculate.
-            </>
-          ) : null}
-        </p>
+        {slowerFrom !== undefined ? (
+          <p
+            className={`meta ${styles.periodHint}`}
+            id="period-hint"
+            aria-live="polite"
+          >
+            {period >= slowerFrom ? (
+              <>
+                <span className={styles.infoMark} aria-hidden="true">
+                  i
+                </span>
+                Longer periods can take a few seconds more to calculate.
+              </>
+            ) : null}
+          </p>
+        ) : null}
       </fieldset>
       {query.errors.length > 0 ? (
         <ul className="errors" role="alert">

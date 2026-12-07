@@ -1,4 +1,5 @@
 import { addCalendarDays, trailingDays } from "@railscore/core";
+import { PERIOD_LENGTHS } from "@/shared/search-query";
 
 export type DateSpan = { readonly from: string; readonly to: string };
 
@@ -44,6 +45,24 @@ export function searchPeriods(
     },
     ...(hsp ? { hsp } : {}),
   };
+}
+
+/**
+ * Shortest offered period that still reaches before `darwinFrom` and therefore asks HSP.
+ * Undefined once Darwin covers every offered period, or when HSP is not configured.
+ */
+export function slowerPeriod(
+  now: Date,
+  darwinFrom: string,
+  hspAvailable: boolean,
+  periods: readonly number[] = PERIOD_LENGTHS,
+): number | undefined {
+  if (!hspAvailable) {
+    return undefined;
+  }
+  return periods.find((days) =>
+    Boolean(searchPeriods(days, now, darwinFrom, true).hsp),
+  );
 }
 
 /** The later of two ISO dates. */
