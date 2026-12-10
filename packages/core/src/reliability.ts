@@ -9,6 +9,8 @@ export type HistoricalRun =
       readonly serviceDate?: string;
       readonly outcome: "arrived";
       readonly latenessMinutes: number;
+      /** True when the boarding station had no recorded times, so stopping there is inferred from earlier and later calls. */
+      readonly boardingUnconfirmed?: true;
     }
   | {
       readonly id: string;
@@ -68,6 +70,8 @@ export type ReliabilityResult = {
   readonly calendar: readonly CalendarMark[];
   /** Runs with no arrival and no sign of cancellation. Left out of every figure. */
   readonly excludedCount: number;
+  /** Arrived runs whose boarding station had no recorded times (assumed to have stopped). */
+  readonly unconfirmedBoardingCount: number;
 };
 
 /**
@@ -96,6 +100,7 @@ export function calculateReliability(
     tallied += Object.values(bands).reduce((sum, count) => sum + count, 0);
   }
   let excluded = 0;
+  let unconfirmedBoarding = 0;
   const calendar = new Map<string, CalendarMark>();
 
   for (const run of runs) {
@@ -107,6 +112,9 @@ export function calculateReliability(
       }
     }
     if (run.outcome === "arrived") {
+      if (run.boardingUnconfirmed) {
+        unconfirmedBoarding += 1;
+      }
       const lateness = run.latenessMinutes;
       if (lateness <= WITHIN_MINUTES) {
         distribution.withinFive += 1;
@@ -135,6 +143,7 @@ export function calculateReliability(
       left.serviceDate.localeCompare(right.serviceDate),
     ),
     excludedCount: excluded,
+    unconfirmedBoardingCount: unconfirmedBoarding,
   };
 }
 

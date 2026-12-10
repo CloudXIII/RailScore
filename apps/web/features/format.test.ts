@@ -15,6 +15,7 @@ import {
   emptyTrains,
   inEarlyHours,
   nightNote,
+  unconfirmedBoardingNote,
 } from "./format";
 
 describe("train list copy", () => {
@@ -296,6 +297,28 @@ describe("trains in the small hours", () => {
     );
     expect(emptyTrains({ ...route, earlier: false, overnight: true })).toBe(
       "No direct trains from London Victoria to Brighton in the recorded timetable. Journeys with a change are not included.",
+    );
+  });
+});
+
+describe("unconfirmedBoardingNote", () => {
+  it("returns undefined when every boarding stop was confirmed", () => {
+    expect(unconfirmedBoardingNote("Emerson Park", 0, 20)).toBeUndefined();
+    expect(unconfirmedBoardingNote("Emerson Park", 0, 0)).toBeUndefined();
+  });
+
+  it("explains when no departures are recorded at the boarding station", () => {
+    expect(unconfirmedBoardingNote("Emerson Park", 20, 20)).toBe(
+      "Departure times are not recorded at Emerson Park, so these figures assume the train stopped there.",
+    );
+  });
+
+  it("states how many journeys lacked a boarding departure when only some did", () => {
+    expect(unconfirmedBoardingNote("Ludlow", 1, 20)).toBe(
+      "Departure time was not recorded at Ludlow on 1 of these journeys, so it assumes the train stopped there.",
+    );
+    expect(unconfirmedBoardingNote("Ludlow", 14, 20)).toBe(
+      "Departure times were not recorded at Ludlow on 14 of these journeys, so they assume the train stopped there.",
     );
   });
 });

@@ -357,3 +357,24 @@ export function formatDate(iso: string): string {
   const [year, month, day] = iso.split("-");
   return `${day}/${month}/${year}`;
 }
+
+/**
+ * Subtle note shown when arrived journeys came from an intermediate boarding station with no
+ * recorded departure or arrival times, so stopping there was inferred from earlier and later calls.
+ */
+export function unconfirmedBoardingNote(
+  boardingStation: string,
+  unconfirmed: number,
+  knownTotal: number,
+): string | undefined {
+  if (unconfirmed <= 0 || knownTotal <= 0) {
+    return undefined;
+  }
+  if (unconfirmed >= knownTotal) {
+    return `Departure times are not recorded at ${boardingStation}, so these figures assume the train stopped there.`;
+  }
+  if (unconfirmed === 1) {
+    return `Departure time was not recorded at ${boardingStation} on 1 of these journeys, so it assumes the train stopped there.`;
+  }
+  return `Departure times were not recorded at ${boardingStation} on ${unconfirmed} of these journeys, so they assume the train stopped there.`;
+}

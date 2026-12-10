@@ -148,6 +148,32 @@ describe("calculateReliability", () => {
       total: 2,
       percentage: 100,
     });
+    expect(result.unconfirmedBoardingCount).toBe(0);
+  });
+
+  it("counts arrived runs whose boarding stop had no recorded times", () => {
+    const result = calculateReliability([
+      arrived("a", 0),
+      {
+        id: "b",
+        outcome: "arrived",
+        latenessMinutes: 2,
+        boardingUnconfirmed: true,
+      },
+      {
+        id: "c",
+        outcome: "arrived",
+        latenessMinutes: 7,
+        boardingUnconfirmed: true,
+      },
+    ]);
+
+    expect(result.withinFiveMinutes).toEqual({
+      count: 2,
+      total: 3,
+      percentage: 67,
+    });
+    expect(result.unconfirmedBoardingCount).toBe(2);
   });
 
   it("returns no history when there are no runs", () => {

@@ -53,6 +53,14 @@ export function AboutFigures() {
             cancellation figure.
           </p>
           <p>
+            Some stations only record departures or arrivals, or have no
+            automatic reporting at all. Where an arrival time is missing at the
+            destination, RailScore uses the departure time against the planned
+            departure. Where a boarding station has no recorded times, a train
+            that ran both before and after it is assumed to have stopped unless
+            marked cancelled.
+          </p>
+          <p>
             Journeys before 4 November 2026 come from Historic Service
             Performance. Later journeys come from Darwin.
           </p>
