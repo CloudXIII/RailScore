@@ -246,6 +246,90 @@ describe("classifyRun", () => {
       classifyRun(run("elsewhere", calls), leedsToManchester).outcome,
     ).toBe("missing_actual");
   });
+
+  it("falls back to actual departure against public departure when the destination only reports departures", () => {
+    // Merseyrail southbound at Walton and St Michaels only reports departures (no ata).
+    const calls: Call[] = [
+      { crs: "WAO", pta: "0828", ptd: "0828", atd: "0827" },
+      { crs: "STM", pta: "0849", ptd: "0849", atd: "0848" },
+    ];
+    expect(
+      classifyRun(run("202611227130849", calls, "2026-11-22"), {
+        boardingCrs: "WAO",
+        destinationCrs: "STM",
+      }),
+    ).toEqual({
+      id: "202611227130849",
+      serviceDate: "2026-11-22",
+      outcome: "arrived",
+      latenessMinutes: -1,
+    });
+  });
+
+  it("measures the departure fallback against public departure so a scheduled dwell is not counted as delay", () => {
+    const calls: Call[] = [
+      { crs: "LDS", ptd: "0930", atd: "0930" },
+      { crs: "MAN", pta: "1000", ptd: "1005", atd: "1007" },
+    ];
+    expect(classifyRun(run("dwell", calls), leedsToManchester)).toEqual({
+      id: "dwell",
+      serviceDate: "2026-08-28",
+      outcome: "arrived",
+      latenessMinutes: 2,
+    });
+  });
+
+  it("prefers actual arrival over actual departure when the destination reports both", () => {
+    const calls: Call[] = [
+      { crs: "LDS", ptd: "0930", atd: "0930" },
+      { crs: "MAN", pta: "1000", ptd: "1002", ata: "1001", atd: "1010" },
+    ];
+    expect(classifyRun(run("both", calls), leedsToManchester)).toEqual({
+      id: "both",
+      serviceDate: "2026-08-28",
+      outcome: "arrived",
+      latenessMinutes: 1,
+    });
+  });
+
+  it("does not use an actual departure at a destination Darwin cancelled", () => {
+    const calls: Call[] = [
+      { crs: "LDS", ptd: "0930", atd: "0930" },
+      { crs: "MAN", pta: "1000", ptd: "1002", atd: "1002", cancelled: true },
+    ];
+    expect(
+      classifyRun(run("cancelled-dest", calls), leedsToManchester).outcome,
+    ).toBe("did_not_call");
+  });
+
+  it("reads an unflagged boarding stop that only reports arrival as boarded", () => {
+    // Merseyrail southbound at Orrell Park only reports arrival (no atd).
+    const calls: Call[] = [
+      { crs: "OPK", pta: "0826", ptd: "0826", ata: "0825" },
+      { crs: "LVC", pta: "0842", ptd: "0843", ata: "0841", atd: "0842" },
+    ];
+    expect(
+      classifyRun(run("202611227130849", calls, "2026-11-22"), {
+        boardingCrs: "OPK",
+        destinationCrs: "LVC",
+      }),
+    ).toEqual({
+      id: "202611227130849",
+      serviceDate: "2026-11-22",
+      outcome: "arrived",
+      latenessMinutes: -1,
+    });
+  });
+
+  it("reads a Darwin-cancelled boarding stop with an arrival time as did not call", () => {
+    const calls: Call[] = [
+      { crs: "LDS", pta: "0600", ptd: "0600", ata: "0601", cancelled: true },
+      stop("MAN", "0630"),
+    ];
+    expect(
+      classifyRun(run("cancelled-board", calls), leedsToManchester).outcome,
+    ).toBe("did_not_call");
+  });
 });
 
 describe("passengerLeg", () => {
