@@ -8,9 +8,9 @@ A run at the passenger's stations is classified in `packages/core/src/run-outcom
 
 The destination is the first call there after boarding, preferring one with a public arrival, and boarding is the last departure from the boarding station before it. A train round the Kingston loop is read at its arrival back into Waterloo, and a train that passes Clapham Junction twice is boarded the second time. When Darwin repeated the destination call at the end of a run after a schedule change, the repeat with the same public arrival and an actual time is used.
 
-- **Arrived**, if the destination has an actual arrival. If the boarding stop has a public departure and no actual departure (or, without a public departure, no actual time and a flag), the outcome is **did not call**.
-- **Cancelled**, if the destination has no actual arrival and no call has an actual time.
-- **Did not call**, if the destination has no actual arrival, it is flagged, and some call has an actual time.
+- **Arrived**, if the destination has an actual arrival (measured against its public arrival), or — at intermediate stops where signalling only reports departures — an actual departure (measured against its public departure, when not cancelled by Darwin). If the boarding stop has a public departure and no actual departure, an unflagged actual arrival still counts as boarded (stations where signalling only reports arrivals); otherwise a flagged boarding stop is **did not call**, and an unflagged one with no actual times is **no data**.
+- **Cancelled**, if the destination has no usable actual time and no call has an actual time.
+- **Did not call**, if the destination has no usable actual time, it is flagged, and some call has an actual time.
 - **No data** otherwise. Those runs are left out of the percentages.
 
 Darwin and HSP differ in one case. A Darwin run with no movement seen at all is no data, since the import may not have seen it. HSP records a run with no actual time anywhere as cancelled, and RailScore follows it.

@@ -93,11 +93,12 @@ export function passengerLeg(
  * How one run went for a passenger on `journey`. No feed has a cancellation flag for the
  * whole run, so it is read from the calls:
  *
- * - **Arrived** when the destination has an actual arrival, unless the passenger could not
- *   board: a public departure from the boarding station with no actual departure, including a
- *   train that ran through and left only a passing time. That is a missed call when the
- *   boarding call was cancelled, has a reason code or a passing time; with none of these it
- *   was only not recorded, and the outcome is unknown.
+ * - **Arrived** when the destination has an actual arrival, or — at intermediate stops where
+ *   signalling only reports departures — an actual departure beside its public departure,
+ *   unless the passenger could not board. A boarding call with a public departure counts as
+ *   boarded when it has an actual departure, or an actual arrival with no cancellation flag
+ *   or reason code (stations where signalling only reports arrivals). Otherwise a flagged
+ *   boarding call is **did not call**, and an unflagged one with no actual times is unknown.
  * - **Cancelled** when no call has an actual time.
  * - **Did not call** when some call has an actual time and the destination was cancelled or
  *   has a reason code.
@@ -124,27 +125,47 @@ export function classifyRun(
   const destination = run.calls[leg.destination]!;
   const boarding =
     leg.boarding === undefined ? undefined : run.calls[leg.boarding];
-  if (!destination.ata) {
+  const arrival = arrivalTimes(destination);
+  if (arrival === undefined) {
     return { ...base, outcome: notArrived(run.calls, destination) };
   }
-  if (!destination.pta) {
+  if (arrival === "no_planned") {
     return { ...base, outcome: "missing_actual" };
   }
   if (boarding && !departedFrom(boarding)) {
     return {
       ...base,
-      outcome: missedAt(boarding) ? "did_not_call" : "missing_actual",
+      outcome: isFlagged(boarding) ? "did_not_call" : "missing_actual",
     };
   }
   try {
     return {
       ...base,
       outcome: "arrived",
-      latenessMinutes: signedLatenessMinutes(destination.pta, destination.ata),
+      latenessMinutes: signedLatenessMinutes(arrival.planned, arrival.actual),
     };
   } catch {
     return { ...base, outcome: "missing_actual" };
   }
+}
+
+/**
+ * Planned and actual clock times to measure destination lateness from. Prefers the actual
+ * arrival against the public arrival; falls back to the actual departure against the public
+ * departure when signalling only reports departures at that stop.
+ */
+function arrivalTimes(
+  destination: Call,
+): { planned: string; actual: string } | "no_planned" | undefined {
+  if (destination.ata) {
+    return destination.pta
+      ? { planned: destination.pta, actual: destination.ata }
+      : "no_planned";
+  }
+  if (destination.atd && destination.ptd && !destination.cancelled) {
+    return { planned: destination.ptd, actual: destination.atd };
+  }
+  return undefined;
 }
 
 /** A call Darwin cancelled, or one HSP gave a reason code for. */
@@ -163,20 +184,16 @@ function notArrived(
   return isFlagged(destination) ? "did_not_call" : "missing_actual";
 }
 
+/**
+ * Whether the train stopped to board at `call`. Stations where signalling only reports
+ * arrivals leave `ata` without `atd` and no flag; a train that ran through without stopping
+ * carries a cancellation flag or reason code alongside any passing time.
+ */
 function departedFrom(call: Call): boolean {
   if (call.ptd) {
-    return Boolean(call.atd);
+    return Boolean(call.atd) || (Boolean(call.ata) && !isFlagged(call));
   }
   return hasActual(call) || !isFlagged(call);
-}
-
-/**
- * Whether a boarding call with no actual departure shows the train did not stop there: it was
- * cancelled or has a reason code, or it left a passing time. A call with none of these was
- * simply not recorded, as when HSP has no times at all for the stretch before boarding.
- */
-function missedAt(call: Call): boolean {
-  return isFlagged(call) || Boolean(call.ata);
 }
 
 function hasActual(call: Call): boolean {
