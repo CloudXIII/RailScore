@@ -9,6 +9,7 @@ import {
   scoreTier,
   serviceDayNote,
   throughServiceLabel,
+  unconfirmedBoardingNote,
 } from "@/features/format";
 import type { DayPattern } from "@/shared/day-type";
 import {
@@ -52,6 +53,11 @@ export function ReliabilityResultView({
   const changes = notableChanges(service);
   const notes = scheduleNotes(service);
   const dayNote = serviceDayNote(usualDays(service), days);
+  const boardingNote = unconfirmedBoardingNote(
+    stationName(fromCrs, stations),
+    result.unconfirmedBoardingCount,
+    known,
+  );
   return (
     <div className={styles.resultStack} aria-live="polite">
       <section
@@ -94,6 +100,9 @@ export function ReliabilityResultView({
                 <li key={note}>{note}</li>
               ))}
             </ul>
+          ) : null}
+          {!pending && boardingNote ? (
+            <p className="meta">{boardingNote}</p>
           ) : null}
           {!pending && result.excludedCount > 0 ? (
             <p className="warning">

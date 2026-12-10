@@ -132,17 +132,25 @@ export function classifyRun(
   if (arrival === "no_planned") {
     return { ...base, outcome: "missing_actual" };
   }
+  let boardingUnconfirmed = false;
   if (boarding && !departedFrom(boarding)) {
-    return {
-      ...base,
-      outcome: isFlagged(boarding) ? "did_not_call" : "missing_actual",
-    };
+    if (isFlagged(boarding)) {
+      return { ...base, outcome: "did_not_call" };
+    }
+    const movedBefore =
+      leg.boarding !== undefined &&
+      run.calls.slice(0, leg.boarding).some(hasActual);
+    if (!movedBefore) {
+      return { ...base, outcome: "missing_actual" };
+    }
+    boardingUnconfirmed = true;
   }
   try {
     return {
       ...base,
       outcome: "arrived",
       latenessMinutes: signedLatenessMinutes(arrival.planned, arrival.actual),
+      ...(boardingUnconfirmed ? { boardingUnconfirmed: true } : {}),
     };
   } catch {
     return { ...base, outcome: "missing_actual" };

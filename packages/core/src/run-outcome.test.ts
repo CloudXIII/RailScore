@@ -330,6 +330,40 @@ describe("classifyRun", () => {
       classifyRun(run("cancelled-board", calls), leedsToManchester).outcome,
     ).toBe("did_not_call");
   });
+
+  it("counts a run from an unmonitored intermediate boarding stop as arrived with boardingUnconfirmed when the train moved earlier", () => {
+    // Emerson Park (EMP) has no reporting sensor on the Romford-Upminster branch.
+    const calls: Call[] = [
+      { crs: "UPM", ptd: "0940", atd: "0940" },
+      { crs: "EMP", pta: "0946", ptd: "0946" },
+      { crs: "RMF", pta: "0951", ata: "0952" },
+    ];
+    expect(
+      classifyRun(run("202611207198009", calls, "2026-11-20"), {
+        boardingCrs: "EMP",
+        destinationCrs: "RMF",
+      }),
+    ).toEqual({
+      id: "202611207198009",
+      serviceDate: "2026-11-20",
+      outcome: "arrived",
+      latenessMinutes: 1,
+      boardingUnconfirmed: true,
+    });
+  });
+
+  it("keeps an unmonitored origin stop with no earlier movement as missing_actual", () => {
+    const calls: Call[] = [
+      { crs: "GFD", ptd: "0745" },
+      { crs: "WEA", pta: "0756", ata: "0757" },
+    ];
+    expect(
+      classifyRun(run("202611208980402", calls, "2026-11-20"), {
+        boardingCrs: "GFD",
+        destinationCrs: "WEA",
+      }).outcome,
+    ).toBe("missing_actual");
+  });
 });
 
 describe("passengerLeg", () => {
